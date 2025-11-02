@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>家族あみだくじセンター</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      margin: 20px;
+    }
+
+    canvas {
+      border: 1px solid #ccc;
+      margin-top: 20px;
+      touch-action: manipulation;
+      max-width: 100%;
+      height: auto;
+    }
+
+    input, button {
+      margin: 5px;
+      padding: 5px;
+      font-size: 16px;
+      width: 80%;
+      max-width: 400px;
+    }
+
+    section {
+      margin-bottom: 50px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 30px;
+    }
+
+    @media screen and (max-width: 600px) {
+      input, button {
+        font-size: 18px;
+        width: 90%;
+      }
+
+      canvas {
+        width: 100%;
+        height: auto;
+      }
+
+      h2 {
+        font-size: 22px;
+      }
+
+      h3 {
+        font-size: 20px;
+      }
+
+      .result {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h2>家族あみだくじセンター</h2>
+
+  <!-- パンカテゴリ -->
+  <section id="bread-section">
+    <h3>あみだくじ①</h3>
+    <input type="text" id="names-bread" placeholder="名前（例：パパ,ママ,子1,子2）"><br>
+    <input type="text" id="prizes-bread" placeholder="景品（例：クリーム,あん,メロン,チョコ）"><br>
+    <button onclick="drawAmida('bread')">作成</button><br>
+    <div>
+      <label for="start-bread">だれのあみだをスタートしますか？</label><br>
+      <input type="text" id="start-bread" placeholder="名前を入力"><br>
+      <button onclick="startAmida('bread')">スタート！</button>
+    </div>
+    <canvas id="canvas-bread" width="400" height="600"></canvas>
+    <p id="result-bread" class="result"></p>
+  </section>
+
+  <!-- デザートカテゴリ -->
+  <section id="dessert-section">
+    <h3>あみだくじ②</h3>
+    <input type="text" id="prizes-dessert" placeholder="景品（例：ケーキ,プリン,ゼリー,アイス）"><br>
+    <button onclick="drawAmida('dessert')">作成</button><br>
+    <div>
+      <label for="start-dessert">だれのあみだをスタートしますか？</label><br>
+      <input type="text" id="start-dessert" placeholder="名前を入力"><br>
+      <button onclick="startAmida('dessert')">スタート！</button>
+    </div>
+    <canvas id="canvas-dessert" width="400" height="600"></canvas>
+    <p id="result-dessert" class="result"></p>
+  </section>
+
+  <!-- 麺類カテゴリ -->
+  <section id="noodle-section">
+    <h3>あみだくじ③</h3>
+    <input type="text" id="prizes-noodle" placeholder="景品（例：ラーメン,うどん,そば,パスタ）"><br>
+    <button onclick="drawAmida('noodle')">作成</button><br>
+    <div>
+      <label for="start-noodle">だれのあみだをスタートしますか？</label><br>
+      <input type="text" id="start-noodle" placeholder="名前を入力"><br>
+      <button onclick="startAmida('noodle')">スタート！</button>
+    </div>
+    <canvas id="canvas-noodle" width="400" height="600"></canvas>
+    <p id="result-noodle" class="result"></p>
+  </section>
+
+  <script>
+    const data = {
+      bread: {}, dessert: {}, noodle: {}
+    };
+    let sharedNames = [];
+
+    function drawAmida(category) {
+      const canvas = document.getElementById(`canvas-${category}`);
+      const ctx = canvas.getContext("2d");
+
+      let nameInput;
+      if (category === "bread") {
+        nameInput = document.getElementById(`names-${category}`).value.split(",").map(s => s.trim());
+        sharedNames = nameInput;
+      } else {
+        nameInput = sharedNames;
+      }
+
+      const prizeInput = document.getElementById(`prizes-${category}`).value.split(",").map(s => s.trim());
+      const cols = Math.min(nameInput.length, prizeInput.length);
+      const colSpacing = canvas.width / (cols + 1);
+      const top = 60;
+      const bottom = canvas.height - 60;
+      const stepY = 30;
+
+      const xPositions = [];
+      const lines = [];
+
+      for (let y = top + stepY; y < bottom - stepY; y += stepY) {
+        const i = Math.floor(Math.random() * (cols - 1));
+        const x1 = colSpacing * (i + 1);
+        const x2 = colSpacing * (i + 2);
+        lines.push({ x1, x2, y });
+      }
+
+      data[category] = { names: nameInput, prizes: prizeInput, xPositions, lines, canvas, ctx };
+      redrawCanvas(category);
+      document.getElementById(`result-${category}`).textContent = "";
+    }
+
+    function redrawCanvas(category) {
+      const { names, prizes, xPositions, lines, canvas, ctx } = data[category];
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const cols = Math.min(names.length, prizes.length);
+      const colSpacing = canvas.width / (cols + 1);
+      const top = 60;
+      const bottom = canvas.height - 60;
+
+      xPositions.length = 0;
+      for (let i = 0; i < cols; i++) {
+        const x = colSpacing * (i + 1);
+        xPositions.push(x);
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, bottom);
+        ctx.stroke();
+        ctx.fillText(names[i], x - 15, top - 10);
+        ctx.fillText(prizes[i], x - 20, bottom + 20);
+      }
+
+      for (const line of lines) {
+        ctx.beginPath();
+        ctx.moveTo(line.x1, line.y);
+        ctx.lineTo(line.x2, line.y);
+        ctx.stroke();
+      }
+    }
+
+    function startAmida(category) {
+      const inputName = document.getElementById(`start-${category}`).value.trim();
+      const { names, prizes, xPositions, lines, canvas, ctx } = data[category];
+      const startIndex = names.findIndex(n => n === inputName);
+      if (startIndex === -1) {
+        document.getElementById(`result-${category}`).textContent = "その名前は見つかりませんでした。";
+        return;
+      }
+
+      redrawCanvas(category);
+
+      const top = 60;
+      const bottom = canvas.height - 60;
+      const step = 30;
+      let x = xPositions[startIndex];
+      let y = top;
+
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "red";
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+
+      while (y < bottom) {
+        const line = lines.find(l => Math.abs(l.y - y) < step / 2 && (l.x1 === x || l.x2 === x));
+        if (line) {
+          ctx.lineTo(x, line.y);
+          x = (x === line.x1) ? line.x2 : line.x1;
+          ctx.lineTo(x, line.y);
+        }
+        y += step;
+        ctx.lineTo(x, y);
+      }
+
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "black";
+
+      const goalIndex = xPositions.findIndex(pos => pos === x);
+      document.getElementById(`result-${category}`).textContent = `${inputName}さんの当たりは「${prizes[goalIndex]}」です！`;
+    }
+  </script>
+</body>
+</html>
